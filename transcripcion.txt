@@ -1,0 +1,133 @@
+Esta es la grabación del análisis exploratorio de datos que hemos hecho para el curso de Inteligencia Artificial y la asignatura de Sistemas de Aprendizaje Automático.
+
+1. Extracción de datos
+
+Iniciamos el proyecto extrayendo los datos mediante la carga del fichero train.csv del Titanic, publicado en Kaggle, mediante pandas, mostrando sus dimensiones, primeras filas y resumen estadístico de las columnas.
+
+Queremos comprobar que el fichero se ha leído correctamente, saber qué representa cada registro e identificar posibles problemas antes de comenzar el análisis exploratorio.
+
+Vemos que contiene 891 pasajeros y 12 columnas. Cada fila representa un pasajero y contiene información como la edad, el sexo, la clase, la tarifa y, además, si sobrevivió.
+
+En el resumen estadístico vemos que solo conocemos la edad de 714 pasajeros y el camarote de 204. La tarifa tiene una mediana de 14,45 y alcanza un máximo de 512,30.
+
+La carga se ha hecho correctamente, conservamos todos los registros y detectamos dos aspectos que vamos a estudiar más adelante: hay un montón de datos ausentes, sobre todo en la cabina, y hay una elevada dispersión en cuanto a las tarifas.
+
+2. Análisis de variables y tipos de datos
+
+Vamos a distinguir las variables predictoras de la variable objetivo, clasificar sus tipos estadísticos y representar la supervivencia global y por sexo. Queremos determinar qué análisis corresponde a cada variable y qué tipo de aprendizaje automático necesitamos.
+
+En el resultado vemos que la edad y la tarifa son cuantitativas continuas. SibSp y Parch, que representan los hermanos y cónyuges y los padres e hijos que han subido al Titanic, son recuentos discretos. La clase es ordinal; el sexo y el puerto son nominales.
+
+De los 891 pasajeros, 549 no sobrevivieron y 342 sí, un 38,38 % de supervivencia. Además, sobrevivió el 74,2 % de las mujeres frente al 18,9 % de los hombres.
+
+Por tanto, nos encontramos ante un problema de clasificación binaria supervisada con desbalanceo moderado. Se seleccionan siete predictoras iniciales y descartamos identificadores, camarote y nombre como texto libre. Más adelante recuperaremos el título del nombre.
+
+3. Datos missing
+
+Vamos con los datos missing. Vamos a contar los valores ausentes. Como sabemos, hay tres variables afectadas. El objetivo es conservar el máximo número de pasajeros sin introducir valores arbitrarios.
+
+El camarote tiene 687 ausencias. Como es una cantidad tan elevada, lo vamos a quitar. Respecto a la edad, que tiene 177 ausencias, vamos a usar la mediana, que son 28 años. En cuanto al puerto, vamos a usar la moda. En total son solamente dos ausencias y, como la moda es S, vamos a poner S.
+
+Vamos a conservar todos los pasajeros.
+
+4. Codificación de variables categóricas
+
+Utilizando One-Hot Encoding vamos a generar columnas dummy binarias a partir de los datos categóricos de origen. En este caso convertiremos las columnas Sex, Embarked y Pclass en columnas binarias.
+
+Para Sex quedarían dos, porque era Male o Female; para Embarked quedarían tres y para Pclass quedarían otras tres.
+
+Para evitar la dependencia lineal perfecta de todas las dummies, vamos a eliminar una de las columnas de cada variable categórica. De esta forma van a quedar cinco columnas dummy finalmente: Sex_male, Embarked_Q, Embarked_S, Pclass_2 y Pclass_3.
+
+Cuando todas las dummies de una misma variable valen cero, el sistema infiere que ese valor es precisamente la categoría que hemos eliminado. Así pues, pasamos de ocho columnas a diez, incluyendo el objetivo.
+
+5. Distribución de variables
+
+Vamos ahora a calcular media, mediana, desviación típica, asimetría y curtosis, y vamos a representar los histogramas y las distribuciones según la supervivencia, para conocer la forma de los datos, ver si tienen asimetrías, observar de manera gráfica las colas y poder distinguir cada una de las clases.
+
+Cuando vemos los resultados, vemos que la tarifa tiene una media de 32,20 frente a una mediana de 14,45. Su asimetría es de aproximadamente 4,79, con lo cual es una asimetría positiva, y tiene un exceso de curtosis de aproximadamente 33,4. Ambos valores son muy superiores a cero y vemos que presenta una larga cola hacia la derecha.
+
+El recuento de familiares se concentra sobre todo en cero. En edad aparece un pico artificial de 28 por la imputación que hemos hecho antes mediante la mediana al rellenar los datos missing.
+
+Vamos a transformar la tarifa para reducir su asimetría. El sexo, la clase y la tarifa parecen útiles, pero no hay ninguna variable que separe perfectamente las clases. La distribución y las estadísticas de edad están condicionadas por la imputación que hemos hecho anteriormente.
+
+6. Valores atípicos (outliers)
+
+Vamos ahora con los outliers. Vamos a utilizar diagramas de caja y el rango intercuartílico, el IQR, para detectar valores estadísticamente atípicos en las variables cuantitativas.
+
+Queremos identificar observaciones extremas y ver si representan errores o situaciones reales que debemos conservar y que no son fallos.
+
+La caja representa el 50 % central de los datos. Calculamos el IQR restando el primer cuartil al tercero y vemos los límites aplicando una vez y media este rango.
+
+Hemos detectado 66 atípicos en edad, 46 en SibSp, 213 en Parch y 116 en tarifa. En Parch ambos cuartiles son cero, por lo que cualquier recuento positivo queda marcado. La imputación también puede modificar los límites de la edad.
+
+Ojo, que, como hemos hecho antes, nunca se nos tiene que olvidar que los datos missing los hemos imputado.
+
+Un valor atípico no es necesariamente erróneo. Los extremos pueden corresponder a niños o personas mayores, o a billetes que sean especialmente caros. Como no tenemos evidencia de errores, vamos a conservar todos los registros.
+
+7. Correlación entre variables
+
+Utilizando la matriz de Pearson, vamos a mostrar un mapa de calor completo y otro filtrado por correlaciones absolutas superiores a 0,4, y así ver cuáles podríamos trabajar o a cuáles tenemos que prestar atención.
+
+Después haremos diagramas de dispersión con rectas de regresión y colores por supervivencia. Así vamos a ver si conseguimos encontrar relaciones lineales con el objetivo, posibles redundancias entre predictoras y combinaciones que ayuden a clasificar.
+
+¿Y qué conclusiones extraemos? Vemos que el sexo masculino tiene una correlación de −0,54 con la supervivencia; tercera clase, −0,32; y tarifa, +0,26. SibSp y Parch muestran una relación positiva moderada de 0,41.
+
+Los diagramas permiten visualizar la dirección de la relación, mientras que los puntos de ambas clases se solapan. No podemos extraer ninguna conclusión clara de separación entre las clases, así que vamos a conservar clase y tarifa porque pueden aportar información distinta.
+
+Lo que sí que vamos a hacer va a ser ver si resumir los recuentos familiares y probar su descarte, junto con el del puerto, mejora las predicciones. Recordemos que un Pearson cercano a cero no demuestra inutilidad. Comprobaremos estas hipótesis al entrenar más adelante.
+
+8. Ingeniería de variables
+
+Ahora vamos a crear esa variable de la que hemos hablado anteriormente, FamilySize, sumando SibSp, Parch y uno. Vamos a obtener IsAlone para identificar a quienes viajan solos y sacaremos Title, extrayendo el tratamiento del nombre, porque puede ser relevante.
+
+Compararemos correlaciones y tasas de supervivencia con las nuevas variables. Así vamos a ver si, aprovechando la información familiar y social, se pueden extraer mejores conclusiones y entrenar mejor al modelo.
+
+FamilySize tiene un Pearson de solo 0,017, pero los grupos de dos a cuatro personas sobreviven en mayor proporción que quienes viajan solos. IsAlone tiene una correlación de −0,20. Entre los títulos, Mr presenta un 15,67 % de supervivencia y Mrs un 79,37 %. El puerto C tiene una tasa superior.
+
+Hay relaciones no lineales que Pearson no refleja. FamilySize y uno de los recuentos familiares permiten recuperar exactamente el otro. En el punto 10 ya haremos comparaciones de configuraciones y resultados para ver si el entrenamiento se realiza o no mejor.
+
+9. Normalización y estandarización
+
+Vamos a transformar la tarifa mediante el logaritmo de uno más su valor y comparar StandardScaler con MinMaxScaler sobre las variables cuantitativas seleccionadas.
+
+Queremos reducir la fuerte asimetría de Fare y evitar que las diferencias de escala condicionen innecesariamente el entrenamiento.
+
+Con la transformación logarítmica podemos ver que la asimetría baja de aproximadamente 4,79 a 0,39 y el exceso de curtosis de 33,40 a 0,98. En los histogramas, como vemos aquí, la cola por la derecha se comprime.
+
+StandardScaler centra los datos en cero y les proporciona una desviación típica de uno, mientras que MinMaxScaler lleva los valores observados al intervalo de 0 a 1.
+
+Vamos a utilizar, por tanto, FareLog en lugar de Fare porque ha mejorado la forma de la distribución, y StandardScaler en el flujo de datos, ajustándolo solo con entrenamiento.
+
+El escalado no convierte una distribución en normal y la transformación no garantiza por sí sola mejores predicciones.
+
+10. Importancia de variables y Machine Learning
+
+¿Qué vamos a hacer? Vamos a dividir los datos de forma estratificada, utilizando un 80 % de los datos para entrenamiento y un 20 % para validación. Al hacer la división, comprobamos que se ha hecho correctamente.
+
+Queremos validar los descartes del EDA mediante F1, que equilibra Precision y Recall, y obtener un listado de variables importantes.
+
+Una vez ejecutados los entrenamientos, vemos que la regresión logística mejora su F1 de 0,763 a 0,788 si eliminamos Parch y Embarked. Después, con la matriz de confusión, vemos que detecta 52 de 69 supervivientes y acierta 151 de 179 predicciones, mientras que Random Forest alcanza un F1 de 0,756 retirando solo Embarked.
+
+Mediante importancia por permutación, ahora vamos a ver cuáles de las variables son las más importantes, midiendo cuánto cae F1 al desordenar cada una de las características.
+
+En el listado que obtenemos vemos que Title es la que más importancia tiene, seguida por FamilySize, Age, FareLog, Sex, etc. Las tres primeras reducen F1 aproximadamente en 0,293, 0,074 y 0,063, respectivamente.
+
+Seleccionamos la logística con ocho predictoras al final. Es la mejor configuración según F1 en esta validación, pero en realidad no es una prueba independiente de generalización.
+
+11. Balanceo del dataset con SMOTE
+
+Vamos a comparar Random Forest sin balancear, con ponderación y con SMOTENC, que es una variante de SMOTE para variables mixtas. Mantenemos todo el tiempo las mismas predictoras e hiperparámetros para comprobar si es mejor balanceado o sin balancear.
+
+Después de realizar la inserción de los datos sintéticos, vamos a ver los errores y vemos que la validación prácticamente no cambia. Sin balancear y con ponderación obtenemos un F1 de 0,756 y con SMOTENC de 0,752. El Recall sube un poquito, pero la Precision baja. Con SMOTENC se detectan más supervivientes, pero no mejora F1.
+
+Por lo tanto, balancear no garantiza mejorar el modelo. Si priorizamos F1, mantendremos Random Forest sin balancear. La regresión logística reducida sigue siendo la mejor configuración evaluada, aunque necesitamos una evaluación independiente para confirmar su rendimiento.
+
+Conclusiones generales
+
+Por último, sexo, clase y título muestran una mayor asociación con la supervivencia. Hemos tratado los datos missing, hemos eliminado la variable Cabin, hemos conservado los outliers por ser plausibles y hemos aplicado One-Hot Encoding y creado características nuevas. La única variable que hemos transformado con el logaritmo ha sido la tarifa.
+
+Para la regresión logística hemos eliminado Parch y Embarked, conservando FamilySize, IsAlone y SibSp, la variable de los hermanos y cónyuges. Pero para Random Forest retiramos solo Embarked porque ofrece un mejor resultado.
+
+Al final, el balanceo no ha sido necesario porque los resultados eran prácticamente los mismos.
+
+Ya está.
